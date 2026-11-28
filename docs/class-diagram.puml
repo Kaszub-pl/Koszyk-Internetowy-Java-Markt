@@ -1,0 +1,131 @@
+@startuml
+title JavaMarkt - koszyk internetowy (diagram klas)
+left to right direction
+skinparam classAttributeIconSize 0
+
+interface "Comparable<Product>" as Comparable {
+  +compareTo(Product): int
+}
+interface "Comparator<Product>" as Comparator {
+  +compare(Product, Product): int
+}
+
+class Product <<immutable>> {
+  -code: String
+  -name: String
+  -price: double
+  -discountPrice: double
+  +Product(code, name, price)
+  +Product(code, name, price, discountPrice)
+  +getCode(): String
+  +getName(): String
+  +getPrice(): double
+  +getDiscountPrice(): double
+  +withDiscountPrice(double): Product
+  +withoutDiscount(): Product
+  +compareTo(Product): int
+  +equals(Object): boolean
+  +hashCode(): int
+}
+
+class ProductComparators <<utility>> {
+  +{static} PRICE_DESC_THEN_NAME: Comparator
+  +{static} PRICE_ASC_THEN_NAME: Comparator
+  +{static} DISCOUNT_PRICE_DESC_THEN_NAME: Comparator
+  +{static} NAME_ASC: Comparator
+}
+
+class Money <<utility>> {
+  +{static} round(double): double
+  +{static} percentOff(double, double): double
+  +{static} sum(Collection, ToDoubleFunction): double
+}
+
+class ProductOperations <<utility>> {
+  +{static} findCheapest(Collection): Optional
+  +{static} findMostExpensive(Collection): Optional
+  +{static} findNCheapest(Collection, int): List
+  +{static} findNMostExpensive(Collection, int): List
+  +{static} totalPrice(Collection): double
+  +{static} totalDiscountPrice(Collection): double
+  +{static} sorted(Collection, Comparator): List
+}
+
+class ArrayProductOperations <<utility, Etap I>> {
+  +{static} findCheapest(Product[]): Product
+  +{static} findMostExpensive(Product[]): Product
+  +{static} findNCheapest(Product[], int): Product[]
+  +{static} findNMostExpensive(Product[], int): Product[]
+  +{static} totalPrice(Product[]): double
+  +{static} sorted(Product[], Comparator): Product[]
+}
+
+class ShoppingCart {
+  -items: List<Product>
+  -promotions: List<Promotion>
+  -sortOrder: Comparator<Product>
+  +add(Product)
+  +addAll(Collection)
+  +remove(Product): boolean
+  +addPromotion(Promotion): boolean
+  +removePromotion(Promotion): boolean
+  +getEffectiveProducts(): List
+  +getSortedProducts(): List
+  +getBaseTotal(): double
+  +getTotal(): double
+  +getSavings(): double
+  +findCheapest(): Optional
+  +findNCheapest(int): List
+  +setSortOrder(Comparator)
+  +resetSortOrder()
+}
+
+interface Promotion <<Strategy>> {
+  +apply(List<Product>): List<Product>
+  +name(): String
+}
+
+class OrderValueDiscountPromotion {
+  -threshold: double
+  -percent: double
+}
+class CheapestFreePromotion {
+  -minItems: int
+}
+class FreeGiftPromotion {
+  -threshold: double
+  -gift: Product
+}
+class ProductCouponPromotion {
+  -productCode: String
+  -percent: double
+}
+class DefaultPromotions <<factory>> {
+  +{static} standard(): List<Promotion>
+  +{static} coupon(String): Promotion
+}
+
+Product ..|> Comparable
+Product ..> ProductComparators : compareTo
+ProductComparators ..> Comparator : tworzy
+ShoppingCart o-- "*" Product : items
+ShoppingCart o-- "*" Promotion : promotions
+ShoppingCart --> Comparator : sortOrder (DIP)
+ShoppingCart ..> ProductOperations : deleguje
+ShoppingCart ..> ProductComparators : domyślny porządek
+ProductOperations ..> Money
+ProductOperations ..> ProductComparators
+ArrayProductOperations ..> ProductComparators
+Promotion ..> Product : zwraca nowe
+OrderValueDiscountPromotion ..|> Promotion
+CheapestFreePromotion ..|> Promotion
+FreeGiftPromotion ..|> Promotion
+ProductCouponPromotion ..|> Promotion
+FreeGiftPromotion --> Product : gift
+DefaultPromotions ..> OrderValueDiscountPromotion
+DefaultPromotions ..> CheapestFreePromotion
+DefaultPromotions ..> FreeGiftPromotion
+DefaultPromotions ..> ProductCouponPromotion
+OrderValueDiscountPromotion ..> Money
+ProductCouponPromotion ..> Money
+@enduml
